@@ -371,3 +371,29 @@ export { DataQualityEngine } from './data-quality-engine';
 export { PermissionManager } from './permission-manager';
 export { HealthErrorHandler, ErrorRecoveryUtils, DetailedHealthErrorType } from './error-handler';
 export { HealthDataValidator, HealthDataSanitizer, InputValidator } from './data-validator';
+export { 
+  DataTransformerFactory, 
+  IOSHealthKitTransformer, 
+  AndroidHealthConnectTransformer,
+  IOSHealthKitSample,
+  AndroidHealthConnectRecord,
+  TransformationOptions
+} from './data-transformer';
+export { 
+  UnitConverter, 
+  DataFormatStandardizer, 
+  UnitSystem,
+  convertUnit,
+  convertToMetric,
+  convertToImperial,
+  standardizeData
+} from './unit-converter';
+export { 
+  EnhancedDataTransformer,
+  EnhancedTransformationOptions,
+  ConversionSummary,
+  transformToMetric,
+  transformToImperial,
+  standardizeHealthData,
+  getConversionPreview
+} from './enhanced-data-transformer';
