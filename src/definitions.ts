@@ -276,17 +276,29 @@ export interface UnifiedHealthQuery {
   aggregation?: 'raw' | 'hourly' | 'daily' | 'weekly' | 'monthly';
   includeSource?: boolean;
   limit?: number;
+  filter?: HealthDataFilter;
+  sort?: HealthDataSort;
+}
+
+// Filter options for health data queries
+export interface HealthDataFilter {
+  minValue?: number;
+  maxValue?: number;
+  sources?: string[];
+  dataQuality?: 'high' | 'medium' | 'low';
+  excludeSources?: string[];
+}
+
+// Sort options for health data queries
+export interface HealthDataSort {
+  field: 'timestamp' | 'value' | 'source' | 'dataType';
+  order: 'asc' | 'desc';
 }
 
 // Enhanced response with metadata
 export interface HealthDataResponse {
   data: HealthDataSample[];
-  metadata: {
-    totalCount: number;
-    sources: string[];
-    dataQuality: 'high' | 'medium' | 'low';
-    lastSync: string;
-  };
+  metadata: HealthDataMetadata;
 }
 
 export interface HealthDataSample extends BaseHealthSample {
@@ -591,6 +603,9 @@ export interface DataSource {
   bundleId: string;
   version?: string;
   device?: string;
+  reliability?: number; // 0-1 scale based on source reputation
+  sampleCount?: number; // Number of samples from this source
+  lastSyncTime?: string; // Last time data was synced from this source
 }
 
 export interface DataQualityMetrics {
@@ -598,7 +613,15 @@ export interface DataQualityMetrics {
   accuracy: number; // 0-1 scale
   timeliness: number; // 0-1 scale
   consistency: number; // 0-1 scale
+  reliability: number; // 0-1 scale based on source quality
   overall: 'high' | 'medium' | 'low';
+}
+
+// Source reliability ratings
+export interface SourceReliability {
+  bundleId: string;
+  rating: number; // 0-1 scale
+  reason: string;
 }
 
 // Enhanced metadata for comprehensive health data
