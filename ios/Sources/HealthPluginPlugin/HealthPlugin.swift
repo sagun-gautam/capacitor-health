@@ -35,32 +35,157 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     
     @objc func checkHealthPermissions(_ call: CAPPluginCall) {
-        call.reject("not implemented")
-    }
-    
-    
-    @objc func requestHealthPermissions(_ call: CAPPluginCall) {
         guard let permissions = call.getArray("permissions") as? [String] else {
             call.reject("Invalid permissions format")
             return
         }
         
+        var result: [String: Bool] = [:]
+        var detailedStatuses: [[String: Any]] = []
+        
+        for permission in permissions {
+            let types = permissionToHKObjectType(permission)
+            
+            if types.isEmpty {
+                // Unknown permission type
+                result[permission] = false
+                detailedStatuses.append([
+                    "permission": permission,
+                    "granted": false,
+                    "canRequest": false,
+                    "error": "Unknown permission type"
+                ])
+                continue
+            }
+            
+            // Check authorization status for each type
+            var allGranted = true
+            var anyDetermined = false
+            
+            for type in types {
+                let status = healthStore.authorizationStatus(for: type)
+                
+                switch status {
+                case .sharingAuthorized:
+                    anyDetermined = true
+                case .notDetermined:
+                    allGranted = false
+                case .sharingDenied:
+                    allGranted = false
+                    anyDetermined = true
+                @unknown default:
+                    allGranted = false
+                }
+            }
+            
+            // In iOS, we can only reliably detect if permission was explicitly granted
+            // If status is notDetermined, we assume it's not granted yet
+            let isGranted = allGranted && anyDetermined
+            result[permission] = isGranted
+            
+            detailedStatuses.append([
+                "permission": permission,
+                "granted": isGranted,
+                "canRequest": !anyDetermined || !allGranted,
+                "shouldShowRationale": false // iOS doesn't support rationale
+            ])
+        }
+        
+        call.resolve([
+            "permissions": result,
+            "statuses": detailedStatuses
+        ])
+    }
+    
+    
+    @objc func requestHealthPermissions(_ call: CAPPluginCall) {
+        guard let permissions = call.getArray("permissions") as? [String] else {
+            call.reject("INVALID_PARAMETERS", "Invalid permissions format. Expected array of permission strings.")
+            return
+        }
+        
+        if permissions.isEmpty {
+            call.reject("INVALID_PARAMETERS", "Permissions array cannot be empty")
+            return
+        }
+        
         let types: [HKObjectType] = permissions.flatMap { permissionToHKObjectType($0) }
         
+        if types.isEmpty {
+            call.reject("INVALID_PARAMETERS", "No valid health data types found for the requested permissions")
+            return
+        }
+        
         healthStore.requestAuthorization(toShare: nil, read: Set(types)) { success, error in
-            if success {
-                //we don't know which actual permissions were granted, so we assume all
-                var result: [String: Bool] = [:]
-                permissions.forEach{ result[$0] = true }
-                call.resolve(["permissions": result])
-            } else if let error = error {
-                call.reject("Authorization failed: \(error.localizedDescription)")
-            } else {
-                //assume no permissions were granted. We can ask user to adjust them manually
-                var result: [String: Bool] = [:]
-                permissions.forEach{ result[$0] = false }
-                call.resolve(["permissions": result])
+            if let error = error {
+                // Provide detailed error information
+                let errorCode = (error as NSError).code
+                let errorDomain = (error as NSError).domain
+                
+                call.reject(
+                    "PERMISSION_REQUEST_FAILED",
+                    "Authorization failed: \(error.localizedDescription)",
+                    error,
+                    [
+                        "errorCode": errorCode,
+                        "errorDomain": errorDomain,
+                        "guidance": "Please ensure HealthKit is enabled in your app's capabilities and that you have added the required usage descriptions to Info.plist"
+                    ]
+                )
+                return
             }
+            
+            // Check actual authorization status for each permission
+            var result: [String: Bool] = [:]
+            var detailedStatuses: [[String: Any]] = []
+            var grantedPermissions: [String] = []
+            var deniedPermissions: [String] = []
+            
+            for permission in permissions {
+                let permissionTypes = self.permissionToHKObjectType(permission)
+                var isGranted = false
+                
+                if !permissionTypes.isEmpty {
+                    // Check if all types for this permission are authorized
+                    isGranted = permissionTypes.allSatisfy { type in
+                        self.healthStore.authorizationStatus(for: type) == .sharingAuthorized
+                    }
+                }
+                
+                result[permission] = isGranted
+                
+                if isGranted {
+                    grantedPermissions.append(permission)
+                } else {
+                    deniedPermissions.append(permission)
+                }
+                
+                detailedStatuses.append([
+                    "permission": permission,
+                    "granted": isGranted,
+                    "canRequest": false, // iOS doesn't allow re-requesting
+                    "shouldShowRationale": false
+                ])
+            }
+            
+            // Provide guidance if some permissions were denied
+            var guidance: String? = nil
+            if !deniedPermissions.isEmpty {
+                guidance = "Some permissions may not have been granted. In iOS, users must grant permissions through Settings > Health > Data Access & Devices > [Your App]. You can open settings using openAppleHealthSettings()."
+            }
+            
+            var response: [String: Any] = [
+                "permissions": result,
+                "statuses": detailedStatuses,
+                "grantedPermissions": grantedPermissions,
+                "deniedPermissions": deniedPermissions
+            ]
+            
+            if let guidance = guidance {
+                response["guidance"] = guidance
+            }
+            
+            call.resolve(response)
         }
     }
     

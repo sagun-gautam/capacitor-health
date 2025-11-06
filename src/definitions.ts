@@ -8,24 +8,38 @@ export interface HealthPlugin {
   isHealthAvailable(): Promise<{ available: boolean }>;
 
   /**
-   * Android only: Returns for each given permission, if it was granted by the underlying health API
-   * @param permissions permissions to query
+   * Returns for each given permission, if it was granted by the underlying health API.
+   * Supports both individual permissions and permission categories for efficient checking.
+   * 
+   * Android: Returns actual permission status from Health Connect
+   * iOS: Returns authorization status where available (limited by HealthKit API)
+   * 
+   * @param permissions permissions to query (can specify individual permissions or categories)
    */
   checkHealthPermissions(permissions: PermissionsRequest): Promise<PermissionResponse>;
 
   /**
    * Requests the permissions from the user.
+   * Supports both individual permissions and permission categories for efficient requesting.
    *
    * Android: Apps can ask only a few times for permissions, after that the user has to grant them manually in
-   * the Health Connect app. See openHealthConnectSettings()
+   * the Health Connect app. See openHealthConnectSettings(). Returns detailed status for each permission.
    *
-   * iOS: If the permissions are already granted or denied, this method will just return without asking the user. In iOS
-   * we can't really detect if a user granted or denied a permission. The return value reflects the assumption that all
-   * permissions were granted.
+   * iOS: If the permissions are already granted or denied, this method will just return without asking the user. 
+   * In iOS we can't reliably detect if a user granted or denied a permission. The return value reflects the 
+   * assumption that all permissions were granted.
    *
-   * @param permissions permissions to request
+   * @param permissions permissions to request (can specify individual permissions or categories)
    */
   requestHealthPermissions(permissions: PermissionsRequest): Promise<PermissionResponse>;
+
+  /**
+   * Request permissions by category for efficient user consent management.
+   * This is a convenience method that internally calls requestHealthPermissions with expanded permissions.
+   * 
+   * @param categories permission categories to request
+   */
+  requestHealthPermissionsByCategory(categories: PermissionCategory[]): Promise<PermissionResponse>;
 
   /**
    * Opens the apps settings, which is kind of wrong, because health permissions are configured under:
@@ -178,12 +192,113 @@ export declare type HealthPermission =
   | 'READ_NOISE_LEVELS'
   | 'READ_AIR_QUALITY';
 
+// Permission categories for efficient grouping
+export declare type PermissionCategory =
+  | 'activity'
+  | 'biometric'
+  | 'vital-signs'
+  | 'nutrition'
+  | 'sleep'
+  | 'reproductive'
+  | 'clinical'
+  | 'mobility'
+  | 'environmental';
+
+// Permission category mappings
+export const PERMISSION_CATEGORIES: Record<PermissionCategory, HealthPermission[]> = {
+  'activity': [
+    'READ_STEPS',
+    'READ_WORKOUTS',
+    'READ_ACTIVE_CALORIES',
+    'READ_TOTAL_CALORIES',
+    'READ_DISTANCE',
+    'READ_HEART_RATE',
+    'READ_ROUTE',
+    'READ_MINDFULNESS'
+  ],
+  'biometric': [
+    'READ_HEIGHT',
+    'READ_WEIGHT',
+    'READ_BMI',
+    'READ_BODY_FAT',
+    'READ_LEAN_BODY_MASS',
+    'READ_WAIST_CIRCUMFERENCE'
+  ],
+  'vital-signs': [
+    'READ_BLOOD_PRESSURE',
+    'READ_HEART_RATE_VARIABILITY',
+    'READ_RESTING_HEART_RATE',
+    'READ_RESPIRATORY_RATE',
+    'READ_OXYGEN_SATURATION'
+  ],
+  'nutrition': [
+    'READ_DIETARY_ENERGY',
+    'READ_PROTEIN',
+    'READ_CARBOHYDRATES',
+    'READ_DIETARY_FATS',
+    'READ_FIBER',
+    'READ_SUGAR',
+    'READ_SODIUM',
+    'READ_WATER',
+    'READ_VITAMIN_C',
+    'READ_VITAMIN_D',
+    'READ_CALCIUM',
+    'READ_IRON'
+  ],
+  'sleep': [
+    'READ_SLEEP_ANALYSIS',
+    'READ_SLEEP_STAGES',
+    'READ_TIME_IN_BED',
+    'READ_SLEEP_HEART_RATE',
+    'READ_SLEEP_RESPIRATORY_RATE'
+  ],
+  'reproductive': [
+    'READ_MENSTRUAL_FLOW',
+    'READ_OVULATION_TEST',
+    'READ_BASAL_BODY_TEMPERATURE',
+    'READ_CERVICAL_MUCUS_QUALITY',
+    'READ_PREGNANCY'
+  ],
+  'clinical': [
+    'READ_BLOOD_GLUCOSE',
+    'READ_CHOLESTEROL',
+    'READ_LAB_RESULTS',
+    'READ_MEDICAL_RECORDS',
+    'READ_MEDICAL_PROCEDURES',
+    'READ_MEDICATIONS'
+  ],
+  'mobility': [
+    'READ_WALKING_SPEED',
+    'READ_STEP_LENGTH',
+    'READ_DOUBLE_SUPPORT_TIME',
+    'READ_WALKING_ASYMMETRY',
+    'READ_WHEELCHAIR_USE'
+  ],
+  'environmental': [
+    'READ_UV_EXPOSURE',
+    'READ_AUDIO_EXPOSURE',
+    'READ_NOISE_LEVELS',
+    'READ_AIR_QUALITY'
+  ]
+};
+
 export interface PermissionsRequest {
-  permissions: HealthPermission[];
+  permissions?: HealthPermission[];
+  categories?: PermissionCategory[];
+}
+
+export interface PermissionStatus {
+  permission: HealthPermission;
+  granted: boolean;
+  canRequest: boolean;
+  shouldShowRationale?: boolean;
 }
 
 export interface PermissionResponse {
-  permissions: { [key: string]: boolean }[];
+  permissions: { [key: string]: boolean };
+  statuses?: PermissionStatus[];
+  deniedPermissions?: HealthPermission[];
+  grantedPermissions?: HealthPermission[];
 }
 
 export interface QueryWorkoutRequest {

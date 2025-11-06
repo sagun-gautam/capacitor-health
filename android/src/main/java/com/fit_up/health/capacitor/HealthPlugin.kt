@@ -156,8 +156,26 @@ class HealthPlugin : Plugin() {
         val callback: ActivityResultCallback<Set<String>> = ActivityResultCallback { grantedPermissions ->
             val context = requestPermissionContext.get()
             if (context != null) {
-                val result = grantedPermissionResult(context.requestedPermissions, grantedPermissions)
-                context.pluginCal.resolve(result)
+                try {
+                    val result = grantedPermissionResult(context.requestedPermissions, grantedPermissions, true)
+                    
+                    // Add guidance if some permissions were denied
+                    val deniedCount = context.requestedPermissions.size - grantedPermissions.size
+                    if (deniedCount > 0) {
+                        result.put("guidance", "Some permissions were not granted. Users can grant them manually in Health Connect settings. Use openHealthConnectSettings() to guide users there.")
+                    }
+                    
+                    context.pluginCal.resolve(result)
+                } catch (e: Exception) {
+                    Log.e(tag, "Error processing permission result", e)
+                    context.pluginCal.reject(
+                        "PERMISSION_RESULT_ERROR",
+                        "Error processing permission result: ${e.message}",
+                        e
+                    )
+                } finally {
+                    requestPermissionContext.set(null)
+                }
             }
         }
         permissionsLauncher = activity.registerForActivityResult(contract, callback)
@@ -240,43 +258,88 @@ class HealthPlugin : Plugin() {
     fun checkHealthPermissions(call: PluginCall) {
         val permissionsToCheck = call.getArray("permissions")
         if (permissionsToCheck == null) {
-            call.reject("Must provide permissions to check")
+            call.reject("INVALID_PARAMETERS", "Must provide permissions to check")
             return
         }
 
+        if (permissionsToCheck.length() == 0) {
+            call.reject("INVALID_PARAMETERS", "Permissions array cannot be empty")
+            return
+        }
 
         val permissions =
             permissionsToCheck.toList<String>().mapNotNull { CapHealthPermission.from(it) }.toSet()
 
+        if (permissions.isEmpty()) {
+            call.reject("INVALID_PARAMETERS", "No valid permissions found in the request")
+            return
+        }
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-
                 val grantedPermissions = healthConnectClient.permissionController.getGrantedPermissions()
-                val result = grantedPermissionResult(permissions, grantedPermissions)
+                val result = grantedPermissionResult(permissions, grantedPermissions, true)
 
                 call.resolve(result)
             } catch (e: Exception) {
-                call.reject("Checking permissions failed: ${e.message}")
+                Log.e(tag, "Error checking permissions", e)
+                call.reject(
+                    "PERMISSION_CHECK_FAILED",
+                    "Checking permissions failed: ${e.message}",
+                    e,
+                    JSObject().apply {
+                        put("errorType", e.javaClass.simpleName)
+                        put("guidance", "Ensure Health Connect is installed and accessible. You can check with isHealthAvailable() first.")
+                    }
+                )
             }
         }
     }
 
-    private fun grantedPermissionResult(requestPermissions: Set<CapHealthPermission>, grantedPermissions: Set<String>): JSObject {
+    private fun grantedPermissionResult(
+        requestPermissions: Set<CapHealthPermission>, 
+        grantedPermissions: Set<String>,
+        includeDetailedStatus: Boolean = false
+    ): JSObject {
         val readPermissions = JSObject()
         val grantedPermissionsWithoutPrefix = grantedPermissions.map { it.substringAfterLast('.') }
+        val detailedStatuses = JSArray()
+        val grantedList = JSArray()
+        val deniedList = JSArray()
+        
         for (permission in requestPermissions) {
-
-            readPermissions.put(
-                permission.name,
-                grantedPermissionsWithoutPrefix.contains(permissionMapping[permission]?.substringAfterLast('.'))
-            )
+            val healthConnectPermission = permissionMapping[permission]?.substringAfterLast('.')
+            val isGranted = grantedPermissionsWithoutPrefix.contains(healthConnectPermission)
+            
+            readPermissions.put(permission.name, isGranted)
+            
+            if (includeDetailedStatus) {
+                val status = JSObject().apply {
+                    put("permission", permission.name)
+                    put("granted", isGranted)
+                    put("canRequest", !isGranted) // Can request if not granted
+                    put("shouldShowRationale", false) // Health Connect handles rationale internally
+                }
+                detailedStatuses.put(status)
+                
+                if (isGranted) {
+                    grantedList.put(permission.name)
+                } else {
+                    deniedList.put(permission.name)
+                }
+            }
         }
 
         val result = JSObject()
         result.put("permissions", readPermissions)
+        
+        if (includeDetailedStatus) {
+            result.put("statuses", detailedStatuses)
+            result.put("grantedPermissions", grantedList)
+            result.put("deniedPermissions", deniedList)
+        }
+        
         return result
-
     }
 
     data class RequestPermissionContext(val requestedPermissions: Set<CapHealthPermission>, val pluginCal: PluginCall)
@@ -288,20 +351,44 @@ class HealthPlugin : Plugin() {
     fun requestHealthPermissions(call: PluginCall) {
         val permissionsToRequest = call.getArray("permissions")
         if (permissionsToRequest == null) {
-            call.reject("Must provide permissions to request")
+            call.reject("INVALID_PARAMETERS", "Must provide permissions to request")
+            return
+        }
+
+        if (permissionsToRequest.length() == 0) {
+            call.reject("INVALID_PARAMETERS", "Permissions array cannot be empty")
             return
         }
 
         val permissions = permissionsToRequest.toList<String>().mapNotNull { CapHealthPermission.from(it) }.toSet()
+        
+        if (permissions.isEmpty()) {
+            call.reject("INVALID_PARAMETERS", "No valid permissions found in the request")
+            return
+        }
+        
         val healthConnectPermissions = permissions.mapNotNull { permissionMapping[it] }.toSet()
 
+        if (healthConnectPermissions.isEmpty()) {
+            call.reject("INVALID_PARAMETERS", "No valid Health Connect permissions could be mapped")
+            return
+        }
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 requestPermissionContext.set(RequestPermissionContext(permissions, call))
                 permissionsLauncher.launch(healthConnectPermissions)
             } catch (e: Exception) {
-                call.reject("Permission request failed: ${e.message}")
+                Log.e(tag, "Error requesting permissions", e)
+                call.reject(
+                    "PERMISSION_REQUEST_FAILED",
+                    "Permission request failed: ${e.message}",
+                    e,
+                    JSObject().apply {
+                        put("errorType", e.javaClass.simpleName)
+                        put("guidance", "Ensure Health Connect is installed and accessible. If you've requested permissions too many times, users must grant them manually in Health Connect settings. Use openHealthConnectSettings() to guide users.")
+                    }
+                )
                 requestPermissionContext.set(null)
             }
         }
