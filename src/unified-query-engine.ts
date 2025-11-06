@@ -17,6 +17,7 @@ import type {
   HealthDataSort
 } from './definitions';
 import { DataQualityEngine } from './data-quality-engine';
+import { HealthErrorHandler, DetailedHealthErrorType, ErrorContext } from './error-handler';
 
 /**
  * Maps health permissions to their respective data categories
@@ -288,8 +289,26 @@ export class UnifiedHealthQueryEngine {
           samples.push(...transformedSamples);
         }
       } catch (error) {
-        console.error(`Error querying ${category} data for ${permission}:`, error);
+        // Create error context for better error handling
+        const context: ErrorContext = {
+          operation: `query${category}Data`,
+          dataType: PERMISSION_TO_DATA_TYPE_MAP[permission] || permission,
+          platform: 'unknown' as any,
+          parameters: { permission, category }
+        };
+
+        // Handle and log the error appropriately
+        const healthError = HealthErrorHandler.createError(
+          DetailedHealthErrorType.DATA_NOT_AVAILABLE,
+          `Failed to query ${category} data for ${permission}`,
+          context,
+          error instanceof Error ? error : undefined
+        );
+
+        HealthErrorHandler.logError(healthError, context);
+        
         // Continue with other permissions even if one fails
+        // This allows partial success in unified queries
       }
     }
 
