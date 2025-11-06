@@ -123,6 +123,35 @@ export interface HealthPlugin {
    * @param request
    */
   queryEnvironmentalData(request: EnvironmentalQuery): Promise<EnvironmentalResponse>;
+
+  /**
+   * Execute batch queries with optimization for better performance
+   * @param batchQuery
+   */
+  queryBatchHealthData(batchQuery: any): Promise<any>;
+
+  /**
+   * Execute paginated queries for large datasets
+   * @param query
+   * @param pagination
+   */
+  queryPaginatedHealthData(query: UnifiedHealthQuery, pagination: any): Promise<any>;
+
+  /**
+   * Get cache statistics for monitoring performance
+   */
+  getCacheStats(): any;
+
+  /**
+   * Clear all cached health data
+   */
+  clearHealthDataCache(): void;
+
+  /**
+   * Invalidate cache for specific data types
+   * @param dataTypes
+   */
+  invalidateCacheForDataTypes(dataTypes: string[]): number;
 }
 
 export declare type HealthPermission =

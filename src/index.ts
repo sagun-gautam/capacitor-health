@@ -28,14 +28,18 @@ import { UnifiedHealthQueryEngine } from './unified-query-engine';
 import { PermissionManager } from './permission-manager';
 import { HealthErrorHandler, ErrorContext } from './error-handler';
 import { InputValidator, HealthDataSanitizer } from './data-validator';
+import { CachedHealthQueryEngine, HealthDataCache } from './health-cache';
+import { HealthQueryOptimizer, BatchHealthQuery, PaginationConfig } from './query-optimizer';
 
 const HealthPluginNative = registerPlugin<HealthPlugin>('HealthPlugin', {});
 
 // Detect platform
 const platform = Capacitor.getPlatform() as 'ios' | 'android' | 'web';
 
-// Create unified query engine instance
+// Create unified query engine instance with caching and optimization
 let queryEngine: UnifiedHealthQueryEngine | null = null;
+let cachedQueryEngine: CachedHealthQueryEngine | null = null;
+let queryOptimizer: HealthQueryOptimizer | null = null;
 
 function getQueryEngine(): UnifiedHealthQueryEngine {
   if (!queryEngine) {
@@ -53,11 +57,35 @@ function getQueryEngine(): UnifiedHealthQueryEngine {
   return queryEngine;
 }
 
+function getCachedQueryEngine(): CachedHealthQueryEngine {
+  if (!cachedQueryEngine) {
+    cachedQueryEngine = new CachedHealthQueryEngine({
+      defaultTTL: 30 * 60 * 1000, // 30 minutes
+      maxEntries: 500,
+      enableCompression: false,
+      persistToDisk: true,
+      cleanupInterval: 5 * 60 * 1000 // 5 minutes
+    });
+  }
+  return cachedQueryEngine;
+}
+
+function getQueryOptimizer(): HealthQueryOptimizer {
+  if (!queryOptimizer) {
+    queryOptimizer = new HealthQueryOptimizer({
+      maxConcurrentQueries: 5,
+      queryTimeoutMs: 30000,
+      batchSizeLimit: 20
+    });
+  }
+  return queryOptimizer;
+}
+
 // Enhanced Health plugin with comprehensive error handling and data validation
 export const Health: HealthPlugin = {
   ...HealthPluginNative,
 
-  // Override queryUnifiedHealthData with validation and error handling
+  // Override queryUnifiedHealthData with caching, validation and error handling
   async queryUnifiedHealthData(request: UnifiedHealthQuery): Promise<HealthDataResponse> {
     const context: ErrorContext = {
       operation: 'queryUnifiedHealthData',
@@ -69,8 +97,18 @@ export const Health: HealthPlugin = {
       // Validate and sanitize query
       const validatedQuery = InputValidator.validateAndSanitizeQuery(request, 'unified', context);
       
-      const engine = getQueryEngine();
-      const response = await engine.executeQuery(validatedQuery);
+      // Use cached query engine for performance
+      const cachedEngine = getCachedQueryEngine();
+      const dataTypes = validatedQuery.dataTypes.map(dt => dt.toLowerCase().replace('read_', '').replace(/_/g, '-'));
+      
+      const response = await cachedEngine.executeCachedQuery(
+        validatedQuery,
+        async () => {
+          const engine = getQueryEngine();
+          return await engine.executeQuery(validatedQuery);
+        },
+        dataTypes
+      );
       
       // Sanitize response data
       const sanitizedData = HealthDataSanitizer.sanitizeHealthData(
@@ -81,6 +119,61 @@ export const Health: HealthPlugin = {
       
       return { ...response, data: sanitizedData };
     }, context);
+  },
+
+  // New method: Execute batch queries with optimization
+  async queryBatchHealthData(batchQuery: BatchHealthQuery): Promise<any> {
+    const context: ErrorContext = {
+      operation: 'queryBatchHealthData',
+      platform: platform as any,
+      parameters: batchQuery
+    };
+
+    return HealthErrorHandler.executeWithRetry(async () => {
+      const optimizer = getQueryOptimizer();
+      
+      return await optimizer.executeBatch(batchQuery, async (query) => {
+        return await this.queryUnifiedHealthData(query);
+      });
+    }, context);
+  },
+
+  // New method: Execute paginated queries for large datasets
+  async queryPaginatedHealthData(
+    query: UnifiedHealthQuery, 
+    pagination: PaginationConfig
+  ): Promise<any> {
+    const context: ErrorContext = {
+      operation: 'queryPaginatedHealthData',
+      platform: platform as any,
+      parameters: { query, pagination }
+    };
+
+    return HealthErrorHandler.executeWithRetry(async () => {
+      const optimizer = getQueryOptimizer();
+      
+      return await optimizer.executePaginatedQuery(query, pagination, async (paginatedQuery) => {
+        return await this.queryUnifiedHealthData(paginatedQuery);
+      });
+    }, context);
+  },
+
+  // New method: Get cache statistics
+  getCacheStats(): any {
+    const cachedEngine = getCachedQueryEngine();
+    return cachedEngine.getCacheStats();
+  },
+
+  // New method: Clear cache
+  clearHealthDataCache(): void {
+    const cachedEngine = getCachedQueryEngine();
+    cachedEngine.clearCache();
+  },
+
+  // New method: Invalidate cache for specific data types
+  invalidateCacheForDataTypes(dataTypes: string[]): number {
+    const cachedEngine = getCachedQueryEngine();
+    return cachedEngine.invalidateDataTypes(dataTypes);
   },
 
   // Enhanced biometric data query with validation
@@ -397,3 +490,17 @@ export {
   standardizeHealthData,
   getConversionPreview
 } from './enhanced-data-transformer';
+export { 
+  HealthDataCache, 
+  CachedHealthQueryEngine,
+  CacheConfig,
+  CacheStats
+} from './health-cache';
+export { 
+  HealthQueryOptimizer,
+  BatchHealthQuery,
+  BatchHealthResponse,
+  PaginationConfig,
+  PaginatedHealthResponse,
+  OptimizationStats
+} from './query-optimizer';
