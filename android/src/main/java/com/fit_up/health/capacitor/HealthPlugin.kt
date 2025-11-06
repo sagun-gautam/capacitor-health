@@ -135,7 +135,38 @@ enum class CapHealthPermission {
         Permission(alias = "READ_BLOOD_GLUCOSE", strings = ["android.permission.health.READ_BLOOD_GLUCOSE"]),
         // Mobility permissions
         Permission(alias = "READ_WALKING_SPEED", strings = ["android.permission.health.READ_SPEED"]),
-        Permission(alias = "READ_WHEELCHAIR_USE", strings = ["android.permission.health.READ_WHEELCHAIR_PUSHES"])
+        Permission(alias = "READ_WHEELCHAIR_USE", strings = ["android.permission.health.READ_WHEELCHAIR_PUSHES"]),
+        Permission(alias = "READ_STEP_LENGTH", strings = ["android.permission.health.READ_STEP_LENGTH"]),
+        Permission(alias = "READ_DOUBLE_SUPPORT_TIME", strings = ["android.permission.health.READ_DOUBLE_SUPPORT_TIME"]),
+        Permission(alias = "READ_WALKING_ASYMMETRY", strings = ["android.permission.health.READ_WALKING_ASYMMETRY"]),
+        // Additional nutrition permissions
+        Permission(alias = "READ_FIBER", strings = ["android.permission.health.READ_DIETARY_FIBER"]),
+        Permission(alias = "READ_SUGAR", strings = ["android.permission.health.READ_DIETARY_SUGAR"]),
+        Permission(alias = "READ_SODIUM", strings = ["android.permission.health.READ_DIETARY_SODIUM"]),
+        Permission(alias = "READ_VITAMIN_C", strings = ["android.permission.health.READ_VITAMIN_C"]),
+        Permission(alias = "READ_VITAMIN_D", strings = ["android.permission.health.READ_VITAMIN_D"]),
+        Permission(alias = "READ_CALCIUM", strings = ["android.permission.health.READ_CALCIUM"]),
+        Permission(alias = "READ_IRON", strings = ["android.permission.health.READ_IRON"]),
+        // Additional clinical permissions
+        Permission(alias = "READ_CHOLESTEROL", strings = ["android.permission.health.READ_CHOLESTEROL"]),
+        Permission(alias = "READ_MEDICAL_RECORDS", strings = ["android.permission.health.READ_MEDICAL_RECORDS"]),
+        Permission(alias = "READ_MEDICAL_PROCEDURES", strings = ["android.permission.health.READ_MEDICAL_PROCEDURES"]),
+        Permission(alias = "READ_MEDICATIONS", strings = ["android.permission.health.READ_MEDICATIONS"]),
+        // Environmental permissions
+        Permission(alias = "READ_UV_EXPOSURE", strings = ["android.permission.health.READ_UV_EXPOSURE"]),
+        Permission(alias = "READ_AUDIO_EXPOSURE", strings = ["android.permission.health.READ_AUDIO_EXPOSURE"]),
+        Permission(alias = "READ_NOISE_LEVELS", strings = ["android.permission.health.READ_NOISE_LEVELS"]),
+        Permission(alias = "READ_AIR_QUALITY", strings = ["android.permission.health.READ_AIR_QUALITY"]),
+        // Additional sleep permissions
+        Permission(alias = "READ_SLEEP_STAGES", strings = ["android.permission.health.READ_SLEEP"]),
+        Permission(alias = "READ_TIME_IN_BED", strings = ["android.permission.health.READ_SLEEP"]),
+        Permission(alias = "READ_SLEEP_HEART_RATE", strings = ["android.permission.health.READ_SLEEP"]),
+        Permission(alias = "READ_SLEEP_RESPIRATORY_RATE", strings = ["android.permission.health.READ_SLEEP"]),
+        // Additional reproductive health permissions
+        Permission(alias = "READ_PREGNANCY", strings = ["android.permission.health.READ_PREGNANCY"]),
+        // BMI and waist circumference permissions
+        Permission(alias = "READ_BMI", strings = ["android.permission.health.READ_BMI"]),
+        Permission(alias = "READ_WAIST_CIRCUMFERENCE", strings = ["android.permission.health.READ_WAIST_CIRCUMFERENCE"])
     ]
 )
 class HealthPlugin : Plugin() {
@@ -250,7 +281,33 @@ class HealthPlugin : Plugin() {
         Pair(CapHealthPermission.READ_BLOOD_GLUCOSE, "android.permission.health.READ_BLOOD_GLUCOSE"),
         // Mobility permissions
         Pair(CapHealthPermission.READ_WALKING_SPEED, "android.permission.health.READ_SPEED"),
-        Pair(CapHealthPermission.READ_WHEELCHAIR_USE, "android.permission.health.READ_WHEELCHAIR_PUSHES")
+        Pair(CapHealthPermission.READ_WHEELCHAIR_USE, "android.permission.health.READ_WHEELCHAIR_PUSHES"),
+        Pair(CapHealthPermission.READ_STEP_LENGTH, "android.permission.health.READ_STEP_LENGTH"),
+        Pair(CapHealthPermission.READ_DOUBLE_SUPPORT_TIME, "android.permission.health.READ_DOUBLE_SUPPORT_TIME"),
+        Pair(CapHealthPermission.READ_WALKING_ASYMMETRY, "android.permission.health.READ_WALKING_ASYMMETRY"),
+        // Additional nutrition permissions (most use the general NUTRITION permission)
+        Pair(CapHealthPermission.READ_FIBER, "android.permission.health.READ_NUTRITION"),
+        Pair(CapHealthPermission.READ_SUGAR, "android.permission.health.READ_NUTRITION"),
+        Pair(CapHealthPermission.READ_SODIUM, "android.permission.health.READ_NUTRITION"),
+        Pair(CapHealthPermission.READ_VITAMIN_C, "android.permission.health.READ_NUTRITION"),
+        Pair(CapHealthPermission.READ_VITAMIN_D, "android.permission.health.READ_NUTRITION"),
+        Pair(CapHealthPermission.READ_CALCIUM, "android.permission.health.READ_NUTRITION"),
+        Pair(CapHealthPermission.READ_IRON, "android.permission.health.READ_NUTRITION"),
+        // Additional clinical permissions
+        Pair(CapHealthPermission.READ_CHOLESTEROL, "android.permission.health.READ_CHOLESTEROL"),
+        Pair(CapHealthPermission.READ_MEDICAL_RECORDS, "android.permission.health.READ_MEDICAL_RECORDS"),
+        Pair(CapHealthPermission.READ_MEDICAL_PROCEDURES, "android.permission.health.READ_MEDICAL_PROCEDURES"),
+        Pair(CapHealthPermission.READ_MEDICATIONS, "android.permission.health.READ_MEDICATIONS"),
+        // Environmental permissions
+        Pair(CapHealthPermission.READ_UV_EXPOSURE, "android.permission.health.READ_UV_EXPOSURE"),
+        Pair(CapHealthPermission.READ_AUDIO_EXPOSURE, "android.permission.health.READ_AUDIO_EXPOSURE"),
+        Pair(CapHealthPermission.READ_NOISE_LEVELS, "android.permission.health.READ_NOISE_LEVELS"),
+        Pair(CapHealthPermission.READ_AIR_QUALITY, "android.permission.health.READ_AIR_QUALITY"),
+        // Additional reproductive health permissions
+        Pair(CapHealthPermission.READ_PREGNANCY, "android.permission.health.READ_PREGNANCY"),
+        // BMI and waist circumference permissions
+        Pair(CapHealthPermission.READ_BMI, "android.permission.health.READ_BMI"),
+        Pair(CapHealthPermission.READ_WAIST_CIRCUMFERENCE, "android.permission.health.READ_WAIST_CIRCUMFERENCE")
     )
 
     // Check if a set of permissions are granted
@@ -417,6 +474,13 @@ class HealthPlugin : Plugin() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
         call.resolve()
+    }
+
+    // Android equivalent of iOS openAppleHealthSettings - opens Health Connect settings
+    @PluginMethod
+    fun openAppleHealthSettings(call: PluginCall) {
+        // On Android, this redirects to Health Connect settings for API consistency
+        openHealthConnectSettings(call)
     }
 
     private fun getMetricAndMapper(dataType: String): MetricAndMapper {
@@ -1992,6 +2056,36 @@ class HealthPlugin : Plugin() {
             }
         }
         return if (count > 0) total / count else 0.0
+    }
+
+    // Query environmental data
+    @PluginMethod
+    fun queryEnvironmentalData(call: PluginCall) {
+        val startDate = call.getString("startDate")
+        val endDate = call.getString("endDate")
+        val dataType = call.getString("dataType")
+        val limit = call.getInt("limit") ?: 1000
+        val includeSource = call.getBoolean("includeSource", false) == true
+
+        if (startDate == null || endDate == null || dataType == null) {
+            call.reject("Missing required parameters: startDate, endDate, or dataType")
+            return
+        }
+
+        // Note: Android Health Connect doesn't currently support environmental data types
+        // like UV exposure or audio exposure. This method is included for API consistency
+        // but will return empty results on Android.
+        
+        val metadata = JSObject()
+        metadata.put("dataType", dataType)
+        metadata.put("count", 0)
+        metadata.put("platform", "android")
+        metadata.put("note", "Environmental data types are not currently supported by Android Health Connect")
+
+        val result = JSObject()
+        result.put("samples", JSArray())
+        result.put("metadata", metadata)
+        call.resolve(result)
     }
 
 }

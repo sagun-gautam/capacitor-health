@@ -15,13 +15,14 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "checkHealthPermissions", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestHealthPermissions", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openAppleHealthSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showHealthConnectInPlayStore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryAggregated", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryWorkouts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryBiometricData", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "queryVitalSignsData", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "queryVitalSigns", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryNutritionData", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "querySleepData", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "queryReproductiveHealthData", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "queryReproductiveHealth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryClinicalData", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryMobilityData", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "queryEnvironmentalData", returnType: CAPPluginReturnPromise)
@@ -200,6 +201,12 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
     
+    @objc func showHealthConnectInPlayStore(_ call: CAPPluginCall) {
+        // iOS equivalent - this method exists for API consistency but is not applicable on iOS
+        // since Health Connect is an Android-specific app
+        call.reject("PLATFORM_NOT_SUPPORTED", "Health Connect is not available on iOS. Use Apple Health instead.")
+    }
+    
     // Permission helpers
     func permissionToHKObjectType(_ permission: String) -> [HKObjectType] {
         switch permission {
@@ -279,6 +286,42 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
             return [HKObjectType.quantityType(forIdentifier: .bloodGlucose)].compactMap{$0}
         case "READ_MEDICAL_RECORDS":
             return [HKObjectType.clinicalType(forIdentifier: .allergyRecord)].compactMap{$0}
+        // Additional nutrition permissions
+        case "READ_FIBER":
+            return [HKObjectType.quantityType(forIdentifier: .dietaryFiber)].compactMap{$0}
+        case "READ_SUGAR":
+            return [HKObjectType.quantityType(forIdentifier: .dietarySugar)].compactMap{$0}
+        case "READ_SODIUM":
+            return [HKObjectType.quantityType(forIdentifier: .dietarySodium)].compactMap{$0}
+        case "READ_VITAMIN_C":
+            return [HKObjectType.quantityType(forIdentifier: .dietaryVitaminC)].compactMap{$0}
+        case "READ_VITAMIN_D":
+            return [HKObjectType.quantityType(forIdentifier: .dietaryVitaminD)].compactMap{$0}
+        case "READ_CALCIUM":
+            return [HKObjectType.quantityType(forIdentifier: .dietaryCalcium)].compactMap{$0}
+        case "READ_IRON":
+            return [HKObjectType.quantityType(forIdentifier: .dietaryIron)].compactMap{$0}
+        // Additional sleep permissions (all use sleepAnalysis)
+        case "READ_SLEEP_STAGES":
+            return [HKObjectType.categoryType(forIdentifier: .sleepAnalysis)].compactMap{$0}
+        case "READ_TIME_IN_BED":
+            return [HKObjectType.categoryType(forIdentifier: .sleepAnalysis)].compactMap{$0}
+        case "READ_SLEEP_HEART_RATE":
+            return [HKObjectType.categoryType(forIdentifier: .sleepAnalysis)].compactMap{$0}
+        case "READ_SLEEP_RESPIRATORY_RATE":
+            return [HKObjectType.categoryType(forIdentifier: .sleepAnalysis)].compactMap{$0}
+        // Additional reproductive health permissions
+        case "READ_CERVICAL_MUCUS_QUALITY":
+            return [HKObjectType.categoryType(forIdentifier: .cervicalMucusQuality)].compactMap{$0}
+        case "READ_PREGNANCY":
+            return [HKObjectType.categoryType(forIdentifier: .pregnancy)].compactMap{$0}
+        // Additional clinical permissions
+        case "READ_LAB_RESULTS":
+            return [HKObjectType.clinicalType(forIdentifier: .labResultRecord)].compactMap{$0}
+        case "READ_MEDICAL_PROCEDURES":
+            return [HKObjectType.clinicalType(forIdentifier: .procedureRecord)].compactMap{$0}
+        case "READ_MEDICATIONS":
+            return [HKObjectType.clinicalType(forIdentifier: .medicationRecord)].compactMap{$0}
         // Mobility and environmental permissions
         case "READ_WALKING_SPEED":
             return [HKObjectType.quantityType(forIdentifier: .walkingSpeed)].compactMap{$0}
@@ -286,6 +329,8 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
             return [HKObjectType.quantityType(forIdentifier: .stepLength)].compactMap{$0}
         case "READ_WALKING_ASYMMETRY":
             return [HKObjectType.quantityType(forIdentifier: .walkingAsymmetryPercentage)].compactMap{$0}
+        case "READ_DOUBLE_SUPPORT_TIME":
+            return [HKObjectType.quantityType(forIdentifier: .walkingDoubleSupportPercentage)].compactMap{$0}
         case "READ_UV_EXPOSURE":
             return [HKObjectType.quantityType(forIdentifier: .uvExposure)].compactMap{$0}
         case "READ_AUDIO_EXPOSURE":
@@ -830,7 +875,7 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     
     // MARK: - Vital Signs Data Query
-    @objc func queryVitalSignsData(_ call: CAPPluginCall) {
+    @objc func queryVitalSigns(_ call: CAPPluginCall) {
         guard let startDateString = call.getString("startDate"),
               let endDateString = call.getString("endDate"),
               let dataType = call.getString("dataType"),
@@ -1355,7 +1400,7 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     
     // MARK: - Reproductive Health Data Query
-    @objc func queryReproductiveHealthData(_ call: CAPPluginCall) {
+    @objc func queryReproductiveHealth(_ call: CAPPluginCall) {
         guard let startDateString = call.getString("startDate"),
               let endDateString = call.getString("endDate"),
               let dataType = call.getString("dataType"),
@@ -2097,4 +2142,66 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         default:
             return "extreme"
         }
+    }
+    
+    // MARK: - Environmental Data Query
+    @objc func queryEnvironmentalData(_ call: CAPPluginCall) {
+        guard let startDateString = call.getString("startDate"),
+              let endDateString = call.getString("endDate"),
+              let dataType = call.getString("dataType"),
+              let startDate = self.isoDateFormatter.date(from: startDateString),
+              let endDate = self.isoDateFormatter.date(from: endDateString) else {
+            call.reject("Invalid parameters")
+            return
+        }
+        
+        guard let quantityType = getEnvironmentalQuantityType(dataType) else {
+            call.reject("Invalid environmental data type")
+            return
+        }
+        
+        let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate, options: .strictStartDate)
+        
+        let query = HKSampleQuery(sampleType: quantityType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { query, samples, error in
+            
+            if let error = error {
+                call.reject("Error querying environmental data: \(error.localizedDescription)")
+                return
+            }
+            
+            guard let quantitySamples = samples as? [HKQuantitySample] else {
+                call.resolve(["samples": []])
+                return
+            }
+            
+            var environmentalData: [[String: Any]] = []
+            
+            for sample in quantitySamples {
+                let unit = self.getEnvironmentalUnit(for: dataType)
+                let value = sample.quantity.doubleValue(for: unit)
+                
+                var sampleDict: [String: Any] = [
+                    "startDate": sample.startDate.timeIntervalSince1970 * 1000,
+                    "endDate": sample.endDate.timeIntervalSince1970 * 1000,
+                    "value": value,
+                    "unit": unit.unitString,
+                    "sourceName": sample.sourceRevision.source.name,
+                    "sourceBundleId": sample.sourceRevision.source.bundleIdentifier,
+                    "environmentalMetric": dataType
+                ]
+                
+                // Add exposure level assessment
+                if dataType == "audio-exposure" {
+                    sampleDict["exposureLevel"] = self.getAudioExposureLevel(value)
+                } else if dataType == "uv-exposure" {
+                    sampleDict["uvIndex"] = self.getUVIndexLevel(value)
+                }
+                
+                environmentalData.append(sampleDict)
+            }
+            
+            call.resolve(["samples": environmentalData])
+        }
+        
+        healthStore.execute(query)
     }

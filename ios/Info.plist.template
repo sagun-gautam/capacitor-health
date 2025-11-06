@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 
+    HealthKit Usage Descriptions Template
+    Add these entries to your app's Info.plist file to comply with App Store review guidelines.
+    Customize the descriptions to match your app's specific use case.
+    -->
+    
+    <!-- Core HealthKit Permission -->
+    <key>NSHealthShareUsageDescription</key>
+    <string>This app needs access to your health data to provide comprehensive health tracking and analysis features.</string>
+    
+    <!-- Biometric Data -->
+    <key>NSHealthUpdateUsageDescription</key>
+    <string>This app needs to access your health data including body measurements (height, weight, BMI, body fat percentage, lean body mass, waist circumference) to provide personalized health insights and track your fitness progress.</string>
+    
+    <!-- Vital Signs Data -->
+    <key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
+    <string>This app needs access to your vital signs data including blood pressure, heart rate variability, respiratory rate, and oxygen saturation to monitor your cardiovascular and respiratory health.</string>
+    
+    <!-- Nutrition Data -->
+    <key>NSHealthNutritionUsageDescription</key>
+    <string>This app needs access to your nutrition data including dietary energy, macronutrients (protein, carbohydrates, fats), micronutrients (vitamins and minerals), fiber, sugar, sodium, and water intake to provide comprehensive nutritional analysis and dietary recommendations.</string>
+    
+    <!-- Sleep Data -->
+    <key>NSHealthSleepUsageDescription</key>
+    <string>This app needs access to your sleep data including sleep analysis, sleep stages (light, deep, REM), time in bed, and sleep-related heart rate to provide detailed sleep quality insights and improve your sleep patterns.</string>
+    
+    <!-- Reproductive Health Data -->
+    <key>NSHealthReproductiveHealthUsageDescription</key>
+    <string>This app needs access to your reproductive health data including menstrual flow, ovulation test results, basal body temperature, cervical mucus quality, and pregnancy-related information to provide fertility tracking and women's health insights.</string>
+    
+    <!-- Clinical Data -->
+    <key>NSHealthClinicalDataUsageDescription</key>
+    <string>This app needs access to your clinical health data including blood glucose levels, cholesterol measurements, lab results, medical records, medical procedures, and medication information to provide comprehensive health monitoring and clinical insights.</string>
+    
+    <!-- Mobility and Activity Data -->
+    <key>NSHealthMobilityUsageDescription</key>
+    <string>This app needs access to your mobility data including walking speed, step length, walking asymmetry, double support time, and wheelchair usage to analyze your movement patterns and provide mobility insights.</string>
+    
+    <!-- Environmental Data -->
+    <key>NSHealthEnvironmentalUsageDescription</key>
+    <string>This app needs access to your environmental health data including UV exposure, audio exposure levels, noise measurements, and air quality information to help you understand how environmental factors affect your health.</string>
+    
+    <!-- Workout and Activity Data -->
+    <key>NSHealthWorkoutUsageDescription</key>
+    <string>This app needs access to your workout and activity data including exercise sessions, routes, heart rate during workouts, steps, distance, and calories burned to provide comprehensive fitness tracking and analysis.</string>
+    
+    <!-- Mindfulness Data -->
+    <key>NSHealthMindfulnessUsageDescription</key>
+    <string>This app needs access to your mindfulness session data to track meditation and breathing exercises as part of your overall wellness routine.</string>
+</dict>
+</plist>
