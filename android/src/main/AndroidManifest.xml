@@ -6,4 +6,76 @@
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED"/>
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTE"/>
+    
+    <!-- Biometric permissions -->
+    <uses-permission android:name="android.permission.health.READ_HEIGHT"/>
+    <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT"/>
+    <uses-permission android:name="android.permission.health.READ_LEAN_BODY_MASS"/>
+    
+    <!-- Vital signs permissions -->
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE"/>
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY"/>
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE"/>
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION"/>
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE"/>
+    
+    <!-- Nutrition permissions -->
+    <uses-permission android:name="android.permission.health.READ_NUTRITION"/>
+    <uses-permission android:name="android.permission.health.READ_HYDRATION"/>
+    
+    <!-- Sleep permissions -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+    
+    <!-- Reproductive health permissions -->
+    <uses-permission android:name="android.permission.health.READ_MENSTRUATION"/>
+    <uses-permission android:name="android.permission.health.READ_OVULATION_TEST"/>
+    <uses-permission android:name="android.permission.health.READ_BASAL_BODY_TEMPERATURE"/>
+    <uses-permission android:name="android.permission.health.READ_CERVICAL_MUCUS"/>
+    
+    <!-- Clinical permissions -->
+    <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE"/>
+    
+    <!-- Mobility permissions -->
+    <uses-permission android:name="android.permission.health.READ_SPEED"/>
+    <uses-permission android:name="android.permission.health.READ_WHEELCHAIR_PUSHES"/>
+    
+    <!-- Additional nutrition permissions -->
+    <uses-permission android:name="android.permission.health.READ_DIETARY_FIBER"/>
+    <uses-permission android:name="android.permission.health.READ_DIETARY_SUGAR"/>
+    <uses-permission android:name="android.permission.health.READ_DIETARY_SODIUM"/>
+    <uses-permission android:name="android.permission.health.READ_VITAMIN_C"/>
+    <uses-permission android:name="android.permission.health.READ_VITAMIN_D"/>
+    <uses-permission android:name="android.permission.health.READ_CALCIUM"/>
+    <uses-permission android:name="android.permission.health.READ_IRON"/>
+    
+    <!-- Additional clinical permissions -->
+    <uses-permission android:name="android.permission.health.READ_CHOLESTEROL"/>
+    <uses-permission android:name="android.permission.health.READ_MEDICAL_RECORDS"/>
+    <uses-permission android:name="android.permission.health.READ_MEDICAL_PROCEDURES"/>
+    <uses-permission android:name="android.permission.health.READ_MEDICATIONS"/>
+    
+    <!-- Additional mobility permissions -->
+    <uses-permission android:name="android.permission.health.READ_STEP_LENGTH"/>
+    <uses-permission android:name="android.permission.health.READ_DOUBLE_SUPPORT_TIME"/>
+    <uses-permission android:name="android.permission.health.READ_WALKING_ASYMMETRY"/>
+    
+    <!-- Environmental permissions -->
+    <uses-permission android:name="android.permission.health.READ_UV_EXPOSURE"/>
+    <uses-permission android:name="android.permission.health.READ_AUDIO_EXPOSURE"/>
+    <uses-permission android:name="android.permission.health.READ_NOISE_LEVELS"/>
+    <uses-permission android:name="android.permission.health.READ_AIR_QUALITY"/>
+    
+    <!-- Additional sleep permissions -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP_STAGES"/>
+    <uses-permission android:name="android.permission.health.READ_TIME_IN_BED"/>
+    <uses-permission android:name="android.permission.health.READ_SLEEP_HEART_RATE"/>
+    <uses-permission android:name="android.permission.health.READ_SLEEP_RESPIRATORY_RATE"/>
+    
+    <!-- Additional reproductive health permissions -->
+    <uses-permission android:name="android.permission.health.READ_PREGNANCY"/>
+    
+    <!-- BMI and waist circumference permissions -->
+    <uses-permission android:name="android.permission.health.READ_BMI"/>
+    <uses-permission android:name="android.permission.health.READ_WAIST_CIRCUMFERENCE"/>
 </manifest>
